@@ -1,0 +1,229 @@
+{
+  "schemaVersion": 1,
+  "limits": [
+    {
+      "key": "gnosis_export_page_limit_min",
+      "phase": "P1",
+      "value": 1,
+      "unit": "items",
+      "status": "fixed",
+      "source": "docs/gnosis-required-contract.md \u00a72.1"
+    },
+    {
+      "key": "gnosis_export_page_limit_max",
+      "phase": "P1",
+      "value": 100,
+      "unit": "items",
+      "status": "fixed",
+      "source": "docs/gnosis-required-contract.md \u00a72.1"
+    },
+    {
+      "key": "gnosis_export_page_bytes_max",
+      "phase": "P1",
+      "value": null,
+      "unit": "bytes",
+      "status": "not_applicable",
+      "decision": "D-22",
+      "note": "No per-document byte cap; Gnosis pagination handles arbitrarily large documents. Total staging bounds still apply."
+    },
+    {
+      "key": "settings_record_bytes_max",
+      "phase": "P1",
+      "value": 8192,
+      "unit": "bytes",
+      "status": "fixed",
+      "source": "docs/gnosis-required-contract.md \u00a72.3"
+    },
+    {
+      "key": "settings_live_keys_max",
+      "phase": "P1",
+      "value": 16,
+      "unit": "keys",
+      "status": "fixed",
+      "source": "docs/gnosis-required-contract.md \u00a72.3"
+    },
+    {
+      "key": "catalog_count_floor",
+      "phase": "P1",
+      "value": null,
+      "unit": "matches",
+      "status": "not_applicable",
+      "decision": "D-23",
+      "note": "Private wikis are not externally indexed; external aggregates contain no private contribution, so no count floor is required."
+    },
+    {
+      "key": "retention_window_days",
+      "phase": "P1",
+      "value": 30,
+      "unit": "days",
+      "status": "fixed",
+      "decision": "D-17",
+      "note": "Configurable soft-delete window with documented default 30 days; then hard-delete and key/repository rotation."
+    },
+    {
+      "key": "publication_confirm_delay_seconds",
+      "phase": "P1",
+      "value": 86400,
+      "unit": "seconds",
+      "status": "fixed",
+      "decision": "D-18",
+      "note": "Two-step confirmation plus cancellation delay; documented default 24 hours, configurable per deployment."
+    },
+    {
+      "key": "change_event_max_delay_seconds",
+      "phase": "P1",
+      "value": 0,
+      "unit": "seconds",
+      "status": "fixed",
+      "decision": "D-19",
+      "note": "Change events are pushed in real time through the database outbox stream."
+    },
+    {
+      "key": "json_request_body_bytes_max",
+      "phase": "P1",
+      "value": 65536,
+      "unit": "bytes",
+      "status": "baseline",
+      "note": "L1 baseline HTTP JSON request body bound; may be tightened per route but never exceeded."
+    },
+    {
+      "key": "api_page_size_default",
+      "phase": "P1",
+      "value": 50,
+      "unit": "items",
+      "status": "baseline"
+    },
+    {
+      "key": "api_page_size_max",
+      "phase": "P1",
+      "value": 100,
+      "unit": "items",
+      "status": "baseline"
+    },
+    {
+      "key": "capability_token_bytes_max",
+      "phase": "P1",
+      "value": 4096,
+      "unit": "bytes",
+      "status": "baseline"
+    },
+    {
+      "key": "device_token_bytes_max",
+      "phase": "P1",
+      "value": 512,
+      "unit": "bytes",
+      "status": "baseline"
+    },
+    {
+      "key": "publication_event_log_rows_max",
+      "phase": "P1",
+      "value": 10000,
+      "unit": "rows",
+      "status": "baseline",
+      "decision": "D-30",
+      "note": "Per-wiki event-log row cap with pruning/compaction and resync/rebuild on pruned cursors; configurable."
+    },
+    {
+      "key": "log_detail_bytes_max",
+      "phase": "P1",
+      "value": 4096,
+      "unit": "bytes",
+      "status": "baseline",
+      "note": "Maximum serialized redacted detail field in structured logs."
+    },
+    {
+      "key": "request_timeout_seconds",
+      "phase": "P1",
+      "value": 30,
+      "unit": "seconds",
+      "status": "baseline",
+      "note": "Default external request deadline; per-route override may tighten only."
+    },
+    {
+      "key": "correlation_id_bytes_max",
+      "phase": "P1",
+      "value": 128,
+      "unit": "bytes",
+      "status": "baseline"
+    },
+    {
+      "key": "rate_limit_requests_per_minute",
+      "phase": "P1",
+      "value": 600,
+      "unit": "requests",
+      "status": "baseline",
+      "note": "Deployment-configurable baseline; no route may disable bounding."
+    },
+    {
+      "key": "gnosis_export_staged_bytes_max",
+      "phase": "P1",
+      "value": 268435456,
+      "unit": "bytes",
+      "status": "baseline",
+      "note": "Total staged export bytes per snapshot attempt; staging is discarded on breach."
+    },
+    {
+      "key": "gnosis_export_pages_max",
+      "phase": "P1",
+      "value": 10000,
+      "unit": "pages",
+      "status": "baseline",
+      "note": "Total export pages per snapshot attempt; endless advancing cursors are refused."
+    },
+    {
+      "key": "gnosis_change_batch_events_max",
+      "phase": "P1",
+      "value": 1000,
+      "unit": "events",
+      "status": "baseline"
+    },
+    {
+      "key": "gnosis_change_batch_bytes_max",
+      "phase": "P1",
+      "value": 16777216,
+      "unit": "bytes",
+      "status": "baseline"
+    },
+    {
+      "key": "interlink_delivery_retry_max",
+      "phase": "P1",
+      "value": 5,
+      "unit": "attempts",
+      "status": "baseline"
+    },
+    {
+      "key": "publication_event_log_bytes_max",
+      "phase": "P1",
+      "value": 67108864,
+      "unit": "bytes",
+      "status": "baseline",
+      "decision": "D-30",
+      "note": "Per-wiki event-log byte cap paired with row cap; configurable."
+    },
+    {
+      "key": "notification_batch_delay_seconds",
+      "phase": "P1",
+      "value": 300,
+      "unit": "seconds",
+      "status": "baseline",
+      "decision": "D-19",
+      "note": "Notifications are batched; default batch delay 5 minutes, configurable/documented."
+    },
+    {
+      "key": "interlink_copy_max_pages",
+      "phase": "P1",
+      "value": 1000,
+      "unit": "pages",
+      "status": "baseline",
+      "note": "Bounded continuation bound for a single local-to-remote copy reference (D-26/D-30 bounded work)."
+    },
+    {
+      "key": "interlink_copy_max_bytes",
+      "phase": "P1",
+      "value": 67108864,
+      "unit": "bytes",
+      "status": "baseline",
+      "note": "Bounded accumulated item payload bytes for a single local-to-remote copy reference."
+    }
+  ]
+}

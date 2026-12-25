@@ -1,0 +1,13 @@
+import './surface-routing.test.ts';
+import './composition-happy.test.ts';
+import './orchestration-boundaries.test.ts';
+import './route-flows.test.ts';
+import './validation-matrix.test.ts';
+import './attack-vectors.test.ts';
+import './review-fixes.test.ts';
+import './review-fixes-2.test.ts';
+import './review-fixes-3.test.ts';
+import './node-server.test.ts';
+import './node-tls.test.ts';
+import './mcp-stdio.test.ts';
+import './peer-routes.test.ts';

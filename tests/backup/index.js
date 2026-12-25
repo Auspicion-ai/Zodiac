@@ -1,0 +1,12 @@
+import './happy.test.ts';
+import './validation.test.ts';
+import './keys-authority.test.ts';
+import './repository.test.ts';
+import './restore-quarantine.test.ts';
+import './retention.test.ts';
+import './security-bounds.test.ts';
+import './review-fixes.test.ts';
+import './guards.test.ts';
+import './review-fixes2.test.ts';
+import './import-boundary.test.ts';
+import './delta.test.ts';

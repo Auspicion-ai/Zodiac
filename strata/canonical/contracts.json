@@ -1,0 +1,288 @@
+{
+  "schemaVersion": 1,
+  "product": {
+    "name": "Zodiac",
+    "licence": "AGPL-3.0-only",
+    "managedService": true,
+    "selfInstantiatedParity": true,
+    "managedTierSells": "operations",
+    "managedTierDoesNotSell": "capability",
+    "gnosisProcessSeam": "separate unmodified process; never a linked library"
+  },
+  "phases": {
+    "P1": {
+      "title": "Backup + remote search + cross-wiki interlinking for Gnosis-backed wikis",
+      "status": "in-design",
+      "scope": [
+        "backup",
+        "remote-search",
+        "cross-wiki-interlinking",
+        "publication",
+        "discovery"
+      ]
+    },
+    "P3": {
+      "title": "Web crawl / data mining / pre-graph + vector-embed",
+      "status": "deferred",
+      "source": "docs/specs/zodiac.md"
+    }
+  },
+  "encryptionLevels": {
+    "client_no_escrow": {
+      "serverCanDecrypt": false,
+      "recoverableOnKeyLoss": false,
+      "default": false,
+      "userHazard": "irrecoverable on passphrase loss; stated as a warning, not a bug",
+      "backupOnly": true,
+      "externallyIndexed": false,
+      "publishableUntilLifted": false,
+      "clientOwnsVectorIndexing": true
+    },
+    "client_escrow_wrapped": {
+      "serverCanDecrypt": false,
+      "recoverableOnKeyLoss": "with owner second factor",
+      "default": true,
+      "escrow": "wrapped per-wiki data key released only with owner second factor",
+      "backupOnly": true,
+      "externallyIndexed": false,
+      "publishableUntilLifted": false,
+      "clientOwnsVectorIndexing": true
+    },
+    "public": {
+      "encrypted": false,
+      "indexed": true,
+      "default": false,
+      "backupOnly": false,
+      "externallyIndexed": true,
+      "publishable": "subject to D-03 one-way publication and D-18 brake"
+    }
+  },
+  "publication": {
+    "states": [
+      "private",
+      "published"
+    ],
+    "oneWay": true,
+    "supportedTransitions": [
+      [
+        "private",
+        "published"
+      ]
+    ],
+    "unsupportedTransitions": [
+      [
+        "published",
+        "private"
+      ]
+    ],
+    "exit": "deletion",
+    "referencesRequirePublished": true,
+    "publishedEmitsChangeEvents": true,
+    "searchabilityDiscoverabilityCitability": "publication flag",
+    "publicFactSheets": true,
+    "privateWikiCitable": false,
+    "vectorEgress": "only for published wikis",
+    "eventDelivery": "real-time database outbox stream",
+    "notificationDelivery": "batched notifications",
+    "brake": "two-step confirmation plus cancellation delay (default 24h, configurable)",
+    "retentionWindowDaysDefault": 30
+  },
+  "visibility": {
+    "tiers": [
+      "private_tables_rls",
+      "public_catalog"
+    ],
+    "missingAclReads": "private",
+    "privateWikiNeverCitable": true,
+    "aggregateLeakControl": "private wikis are not externally indexed; public_catalog holds only externally indexable published rows; no count floor",
+    "privateWikiExternallyIndexed": false
+  },
+  "tenancy": {
+    "unit": "wiki",
+    "isolation": "one database per tenant on shared cluster",
+    "keys": "per-tenant data keys",
+    "region": "optional per tenant",
+    "deletionProof": "drop tenant database"
+  },
+  "identity": {
+    "idp": "not shipped",
+    "accounts": "local account",
+    "deviceAuth": "per-device tokens",
+    "oidc": "relying party",
+    "capabilityLink": "server-side grant row; stateful and provably revocable",
+    "statelessJwtAsDecision": "refused"
+  },
+  "backup": {
+    "substrate": "rustic_core",
+    "repositoryFormat": "restic",
+    "stockResticRestore": true,
+    "clientSideEncryptionByConstruction": true,
+    "chunking": "content-defined chunking (mandatory: Gnosis rewrites a checkpoint per commit)",
+    "referenceS3": [
+      "Garage (AGPL)",
+      "SeaweedFS (Apache-2.0)"
+    ],
+    "managedS3": "optional",
+    "artifactProvenance": [
+      "wiki",
+      "revisionOrWatermark",
+      "formatVersion",
+      "perItemRevision"
+    ],
+    "unknownItemKinds": "ignore",
+    "restoreUntilImport": "whole-store restore only",
+    "restoreQuarantine": "affected wiki catalog rows quarantined until reconciled",
+    "missingAclAfterRestore": "private",
+    "clientEncryptedWikis": "backup-only; client owns vector indexing; cannot publish until client encryption is lifted"
+  },
+  "catalog": {
+    "store": "Postgres + pgvector",
+    "tiers": [
+      "private_tables_rls",
+      "public_catalog"
+    ],
+    "privateTables": "forced row-level security",
+    "publicCatalog": "listable rows only",
+    "aggregateLeakControl": "not applicable: private wikis are not externally indexed",
+    "rebuildable": true,
+    "authority": "derived copy; never authority"
+  },
+  "gnosisSync": {
+    "exportRoute": "GET /wikis/:id/export",
+    "exportFormat": "provident-graph/1",
+    "exportFormatVersion": 1,
+    "exportQuery": {
+      "limit": "1..=100",
+      "cursor": "opaque"
+    },
+    "watermarkDrift": "discard earlier pages and restart at ordinal 0",
+    "malformedCursor": "400 validation_error",
+    "changeFeed": "GET /changes?since=<cursor> SSE",
+    "retentionFloorRefusal": "resync_required",
+    "pushChannelRequired": false,
+    "compilation": "not provided by Gnosis; consumer compiles",
+    "pointsInTimeRead": false,
+    "perDocumentSizeBound": false,
+    "engineVisibility": false,
+    "engineMcpSurface": false,
+    "engineImport": false,
+    "largeDocumentMechanism": "pagination handles arbitrarily large documents; no write-side per-document cap",
+    "pageByteBound": "not applicable; total staging bounds apply"
+  },
+  "discovery": {
+    "plane": "Solomon peer discovery",
+    "role": "peer discovery only; not backup and not graph interlinking",
+    "mustConsultPublicationFlag": true,
+    "localOptOut": "do not advertise vectors",
+    "withdrawalOnDeletion": true
+  },
+  "interlinking": {
+    "localToRemote": [
+      "copy",
+      "pull that stays live"
+    ],
+    "remoteToLocal": "unsupported",
+    "liveLinkChannel": "pull-based change events on published wikis",
+    "liveLinkLeaks": [
+      "existence",
+      "liveness"
+    ],
+    "copyLivenessChannel": "none",
+    "crossInstanceAccess": "published-only transport via CrossInstanceTransportPort; identity-owned cross-tenant capability binding lookup; authority-free publication gate; cross-tenant tombstone/revalidation seam"
+  },
+  "additive": {
+    "zodiacRequiredForLocalCore": false,
+    "remoteUnavailableBackup": "deferred, never an error",
+    "remoteUnavailableQuery": "degrade to local-only results"
+  },
+  "providerPorts": [
+    {
+      "id": "IdentityPort",
+      "owner": "identity-tenancy",
+      "purpose": "authenticate principals, resolve tenant/wiki authority, authorize actions, issue/verify/revoke capability grants"
+    },
+    {
+      "id": "KeyCustodyPort",
+      "owner": "identity-tenancy",
+      "purpose": "per-wiki data key lifecycle, escrow wrapping and second-factor recovery boundary"
+    },
+    {
+      "id": "GnosisExportPort",
+      "owner": "gnosis-sync",
+      "purpose": "consume per-wiki export pages and the /changes cursor feed without assuming point-in-time reads"
+    },
+    {
+      "id": "BackupRepositoryPort",
+      "owner": "backup",
+      "purpose": "write, verify, prune and restore restic-format snapshots with provenance"
+    },
+    {
+      "id": "CatalogPort",
+      "owner": "catalog",
+      "purpose": "index derived items into private/public tiers, query public externally indexable rows and authorized private tenant rows, rebuild and quarantine; private wikis are not externally indexed"
+    },
+    {
+      "id": "PublicationPort",
+      "owner": "publication",
+      "purpose": "read publication state, enforce one-way publication, emit per-published-wiki change events, perform deletion sweep"
+    },
+    {
+      "id": "DiscoveryPort",
+      "owner": "publication",
+      "purpose": "advertise/withdraw Solomon peer entries gated by the publication flag"
+    },
+    {
+      "id": "InterlinkPort",
+      "owner": "interlink",
+      "purpose": "create/resolve live links and copies between published wikis and deliver update triggers"
+    },
+    {
+      "id": "ServiceSurfacePort",
+      "owner": "service-api",
+      "purpose": "external HTTP JSON API and any approved MCP surface with canonical auth, refusal and log envelopes"
+    },
+    {
+      "id": "CrossInstanceTransportPort",
+      "owner": "interlink",
+      "purpose": "declared cross-instance transport/authority-fetch seam for published-wiki catalog and change access"
+    }
+  ],
+  "faultPoints": [
+    "fault.identity.token_verify",
+    "fault.identity.grant_lookup",
+    "fault.identity.key_unwrap",
+    "fault.gnosis.export",
+    "fault.gnosis.changes",
+    "fault.gnosis.import",
+    "fault.backup.repository_write",
+    "fault.backup.repository_read",
+    "fault.backup.restore",
+    "fault.catalog.write",
+    "fault.catalog.query",
+    "fault.catalog.rebuild",
+    "fault.publication.event_emit",
+    "fault.publication.delete_sweep",
+    "fault.discovery.advertise",
+    "fault.interlink.delivery",
+    "fault.deployment.licence_lint",
+    "fault.interlink.transport"
+  ],
+  "externalSurface": {
+    "httpJson": "canonical backend surface",
+    "mcp": "non-security P1 operations only; security-configuration carve-out enforced fail-closed",
+    "securityCarveout": [
+      "crawler credentials/auth config",
+      "key/escrow management",
+      "deployment/licence operator checks",
+      "account/device/ACL/capability security configuration",
+      "policy/settings record mutation (replace/retire)"
+    ],
+    "operatorBuildChecks": "build/operator-internal only; not exposed over HTTP/MCP"
+  },
+  "restore": {
+    "authority": "system/operator restore authority covering every affected wiki; single-tenant authorized recovery",
+    "quarantine": "durable directive committed atomically with restore record before restored data becomes visible; authority-independent until reconcile",
+    "publicGate": "closed before restored data becomes visible",
+    "crossTenantAtomicity": false
+  }
+}

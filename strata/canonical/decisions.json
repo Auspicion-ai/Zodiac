@@ -1,0 +1,340 @@
+{
+  "schemaVersion": 1,
+  "decisions": [
+    {
+      "id": "D-01",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Managed service is the product; self-instantiated deployment exposes every feature",
+      "affected": [
+        "deployment-licence",
+        "service-api",
+        "identity-tenancy"
+      ]
+    },
+    {
+      "id": "D-02",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Three per-wiki encryption levels; escrow-wrapped default; public unencrypted and indexed",
+      "affected": [
+        "identity-tenancy",
+        "backup",
+        "catalog",
+        "publication"
+      ]
+    },
+    {
+      "id": "D-03",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Publication is one-way; references only between published wikis; deletion is the only exit",
+      "affected": [
+        "publication",
+        "interlink",
+        "catalog",
+        "service-api"
+      ]
+    },
+    {
+      "id": "D-04",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "No citation of private facts; published wikis have open fact sheets",
+      "affected": [
+        "publication",
+        "catalog",
+        "interlink"
+      ]
+    },
+    {
+      "id": "D-05",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Gnosis per-wiki export seam is required; artifacts carry provenance; unknown kinds ignored",
+      "affected": [
+        "gnosis-sync",
+        "backup",
+        "catalog"
+      ]
+    },
+    {
+      "id": "D-06",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Vectors leave an instance only for published wikis; embedding comparison stays speculative",
+      "affected": [
+        "catalog",
+        "publication",
+        "deployment-licence"
+      ]
+    },
+    {
+      "id": "D-07",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "AGPL-3.0-only; separate unmodified Gnosis process; deterministic licence lint",
+      "affected": [
+        "deployment-licence",
+        "gnosis-sync"
+      ]
+    },
+    {
+      "id": "D-08",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Restore quarantines catalog rows; missing ACL reads private",
+      "affected": [
+        "backup",
+        "catalog",
+        "identity-tenancy"
+      ]
+    },
+    {
+      "id": "D-09",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Backup substrate is embedded rustic_core with restic-format repositories; Garage/SeaweedFS reference S3",
+      "affected": [
+        "backup",
+        "deployment-licence"
+      ]
+    },
+    {
+      "id": "D-10",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Catalog is Postgres + pgvector with forced-RLS private tier and public_catalog tier",
+      "affected": [
+        "catalog",
+        "publication",
+        "deployment-licence"
+      ]
+    },
+    {
+      "id": "D-11",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Wiki is tenancy; stateful capability-grant links; local accounts, device tokens, OIDC relying party",
+      "affected": [
+        "identity-tenancy",
+        "interlink",
+        "service-api"
+      ]
+    },
+    {
+      "id": "D-12",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "One database per tenant on a shared cluster; per-tenant data keys; optional region",
+      "affected": [
+        "identity-tenancy",
+        "deployment-licence",
+        "catalog"
+      ]
+    },
+    {
+      "id": "D-13",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Pull-based /changes cursor sync with resync_required; no inbound push channel",
+      "affected": [
+        "gnosis-sync",
+        "publication",
+        "interlink"
+      ]
+    },
+    {
+      "id": "D-14",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Solomon is a peer-discovery plane that must consult the publication flag",
+      "affected": [
+        "publication",
+        "deployment-licence"
+      ]
+    },
+    {
+      "id": "D-15",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Additive posture: remote unavailable defers backup, never errors",
+      "affected": [
+        "backup",
+        "gnosis-sync",
+        "service-api"
+      ]
+    },
+    {
+      "id": "D-16",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "A portable copy is not a backup until import exists; Gnosis import is the required next step",
+      "affected": [
+        "backup",
+        "gnosis-sync",
+        "deployment-licence"
+      ]
+    },
+    {
+      "id": "D-17",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Retention window after deletion (soft-delete N days, then hard-delete and rotate)",
+      "affected": [
+        "publication",
+        "catalog",
+        "backup",
+        "deployment-licence"
+      ]
+    },
+    {
+      "id": "D-18",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Brake on publication (confirmation delay or two-step confirm)",
+      "affected": [
+        "publication",
+        "service-api"
+      ]
+    },
+    {
+      "id": "D-19",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Real-time change events via a database outbox stream; batch notifications",
+      "affected": [
+        "publication",
+        "interlink",
+        "service-api"
+      ]
+    },
+    {
+      "id": "D-20",
+      "status": "accepted",
+      "phase": "research",
+      "title": "Whether compacted-embedding comparison is isolating enough; opt-in and rate-limited if it lands",
+      "affected": [
+        "catalog",
+        "deployment-licence"
+      ]
+    },
+    {
+      "id": "D-21",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Revisit per-tenant database versus per-tenant instance when region and blast radius both required",
+      "affected": [
+        "deployment-licence"
+      ]
+    },
+    {
+      "id": "D-22",
+      "status": "accepted",
+      "phase": "external",
+      "title": "Gnosis pagination handles large documents; no write-side per-document body cap",
+      "affected": [
+        "gnosis-sync",
+        "backup",
+        "catalog"
+      ]
+    },
+    {
+      "id": "D-23",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Private wikis are not externally indexed; no count floor",
+      "affected": [
+        "catalog",
+        "publication",
+        "service-api"
+      ]
+    },
+    {
+      "id": "D-24",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "P1 external HTTP/MCP surface enumeration and D4 carve-out application",
+      "affected": [
+        "service-api",
+        "identity-tenancy"
+      ]
+    },
+    {
+      "id": "D-25",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Client-encrypted wikis are backup-only; client owns vector indexing; publish only after encryption is lifted",
+      "affected": [
+        "publication",
+        "catalog",
+        "interlink",
+        "backup",
+        "service-api",
+        "identity-tenancy"
+      ]
+    },
+    {
+      "id": "D-26",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Cross-instance interlink transport, cross-tenant capability binding, authority-free public reference/vector-egress gate and cross-tenant tombstone seam",
+      "affected": [
+        "interlink",
+        "publication",
+        "service-api",
+        "identity-tenancy",
+        "catalog"
+      ]
+    },
+    {
+      "id": "D-27",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Whole-store restore authority and atomic fail-closed quarantine posture",
+      "affected": [
+        "backup",
+        "catalog",
+        "publication",
+        "identity-tenancy",
+        "service-api"
+      ]
+    },
+    {
+      "id": "D-28",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Backup repository encryption key hierarchy and key/escrow material seam",
+      "affected": [
+        "backup",
+        "identity-tenancy",
+        "deployment-licence",
+        "service-api"
+      ]
+    },
+    {
+      "id": "D-29",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Cross-tenant reference tombstone and deletion-sweep completion semantics",
+      "affected": [
+        "publication",
+        "interlink",
+        "service-api",
+        "identity-tenancy"
+      ]
+    },
+    {
+      "id": "D-30",
+      "status": "accepted",
+      "phase": "P1",
+      "title": "Publication event-log retention and size bound",
+      "affected": [
+        "publication",
+        "interlink",
+        "service-api",
+        "gnosis-sync"
+      ]
+    }
+  ]
+}

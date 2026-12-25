@@ -1,0 +1,101 @@
+# L3 — `backup` attack surface
+
+**Component:** `backup` (prefix `BKP`, wave 2)
+**Global references:** `strata/L1/attack-surface-analysis.md` and canonical
+`strata/canonical/registry.json` (vectors and E2E batteries). This document
+maps local threats to canonical `AV-xx`/`ATK-E2E-nn`; it invents no global IDs.
+No accepted exception is broadened beyond its registered narrow match rule.
+
+## 1. Trust boundaries, assets, attacker capabilities and preconditions
+
+| # | Trust boundary | Assets | Attacker capability / preconditions |
+| --- | --- | --- | --- |
+| TB-1 | `backup` ↔ `IdentityPort` / `KeyCustodyPort` (`D-27`/`D-28`) | Resolved authority, system restore authority, ACL presence, per-wiki key metadata, scoped repository key capabilities/material, `secondFactor` proofs | Caller with mismatched/foreign/revoked authority, weaker `wiki.write`/`wiki.read`/`wiki.delete` authority without owner `key.repository`, local owner session attempting system restore, stolen capability/session material, missing/mismatched `secondFactor` or attempt to observe raw key/`keyMaterial`/capability IDs; preconditions: reachable backup operation input, known/guessed wiki or snapshot/restore IDs, operator session required for restore; unauthorized restore must perform zero key-capability issue/redeem |
+| TB-2 | `backup` ↔ `GnosisExportPort` (`D-05`, `D-22`) | Derived export snapshots, arbitrarily large documents via pagination, watermark, format/version and per-item revisions; no authority over Gnosis | Malicious/buggy upstream returns malformed/oversized total-staging export snapshots, provenance/format mismatch, unknown item kinds, or injected unavailability; preconditions: backup write path calls export port; total staging/pages bounds enforced by gnosis-sync |
+| TB-3 | `backup` ↔ repository backend and durable lease store | Snapshot ciphertext/chunks, manifests, committed index, distributed lease/fencing tokens, key-generation rotation evidence, restore staging | Compromised storage/backup operator or concurrent process tampers with/deletes/swaps repository objects, manifests or snapshot IDs, or races write/prune/restore with stale lease tokens; preconditions: backend access, supplied snapshot ID or concurrent execution |
+| TB-4 | `backup` ↔ durable restore/quarantine store, catalog/publication composition, `publication` deletion sweep | Restore record, durable quarantine directive, affected wiki list, restored artifact, stale public rows, backup generations, deletion tombstone/sweep evidence | Caller attempts restore while quarantined, reconcile with missing/removed ACL, restore without system/operator authority or with uncovered affected wiki (must cause zero key-capability issue/redeem), stale public rows expose restored data, service-api/catalog directive mapping mismatches `restoreId`/`affectedWikiIds`/`durable`/`persistedAt`, or purge before `D-17` window; preconditions: restore/reconcile/prune call, authority/ACL/store fixture control, accepted `D-17`/`D-25`/`D-27`/`D-29` |
+| TB-5 | `backup` ↔ logs/observability | Structured logs (bounded detail), outcomes/API envelopes and metadata; secrets/keys/capability IDs/proofs/raw locators must not leak | Attacker reads logs or repository metadata, or triggers errors with sensitive inputs; preconditions: log access or refusal/error path with sentinel sensitive values |
+| TB-6 | `backup` ↔ Gnosis process seam | Gnosis engine state (not owned by backup); derived-copy boundary | Attacker/misuse attempts import/per-wiki restore or engine write from backup; preconditions: restore/import-shaped request or future route assumption |
+
+## 2. Local vector table mapped to canonical IDs
+
+| Local vector | Canonical `AV-xx` | Attacker capability / preconditions | Impact | Mitigation / canonical refusal | Unit test ID | E2E battery | Integration anchor / review status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Repository tamper, provenance spoof or restore of wrong snapshot | `AV-13` | Compromised storage operator/tamperer mutates chunk/manifest/provenance or swaps snapshot ID; caller supplies wrong expected provenance | Restored corrupted/foreign wiki state, false provenance claim, silent corruption | `rustic_core` integrity + manifest/provenance equality + expected provenance + stock `restic` oracle with `D-28` key source; refuse `snapshot_integrity_failed` with exact field (`snapshotId`/`expectedProvenance`/provenance field), no restore/verify success, no mutation; unknown/foreign IDs indistinguishable `snapshot_not_found`; lease/fence conflict `snapshot_conflict` | BKP-UT-03, BKP-UT-14, BKP-UT-32, BKP-UT-42, BKP-UT-46 | `ATK-E2E-06` | BKP-IT-02, BKP-IT-13, BKP-IT-14, BKP-IT-15, BKP-IT-26, BKP-IT-29, BKP-IT-30, BKP-IT-31, BKP-IT-41 — reviewed/covered |
+| Restore quarantine bypass, stale public rows, crash/fail-open or missing ACL public | `AV-12` | Caller attempts write/restore on quarantined wiki, reconcile with missing/removed ACL, restore without system/operator authority covering every affected wiki, restore with weak authority/missing `secondFactor`, or with pre-existing public rows; directive mapping mismatch; crashes between restore/quarantine or replays; preconditions: restore/reconcile call, durable-store fault injection, accepted `D-27` system/operator authority | Pre-reconciliation data exposed/mutated, restored data activated without quarantine, missing ACL grants authority/public visibility, crash gap leaves unquarantined data, mismatched catalog directive releases quarantine | `D-27` system/operator authority via `authorizeSystemRestore` covering exact `affectedWikiIds` validated BEFORE any key-capability issuance/redemption (local owner unauthorized; zero issue/redeem on refusal; no record/activation/quarantine mutation/cross-tenant writes); owner `key.repository` authority + `secondFactor` (not weaker `wiki.write`) for key paths; authorized restore atomically commits restore record + durable fail-closed `RestoreQuarantineDirective` before visibility; publication/catalog close public gates before visibility via durable directives/fail-closed gates; service-api explicit validated mapping preserves `restoreId`/`affectedWikiIds`/`durable`/`persistedAt` with mismatch rejection fail-closed (`quarantined`); crash pre-commit no activation/record; crash post-commit recovery re-asserts quarantine; idempotent replay; write/restore on quarantined wiki refuse `quarantined` (`subject: 'restore.quarantine'`); deletion-privileged prune allowed under quarantine; reconcile requires `IdentityPort.authorizeAction` + non-null `getAclRow`; missing ACL `wiki_not_found` field `wikiId`/fail-closed `quarantined`; quarantine authority-independent until reconciliation; no cross-tenant DB transaction atomicity claim | BKP-UT-06, BKP-UT-07, BKP-UT-08, BKP-UT-30, BKP-UT-31, BKP-UT-41, BKP-UT-44, BKP-UT-47, BKP-UT-48, BKP-UT-49, BKP-UT-50, BKP-UT-55, BKP-UT-56, BKP-UT-57 | `ATK-E2E-06` | BKP-IT-05, BKP-IT-06, BKP-IT-17, BKP-IT-18, BKP-IT-34, BKP-IT-35, BKP-IT-36, BKP-IT-37, BKP-IT-42, BKP-IT-43 — reviewed/covered |
+| Cross-tenant snapshot/restore/ID access or tenant confusion | `AV-02` | Malicious/mistaken tenant member supplies another wiki's ID or foreign snapshot/restore ID, mismatched/forged authority, weaker `wiki.write`/`wiki.read`/`wiki.delete` authority without owner `key.repository`, local owner restore session; viewer attempts write/delete; probes unknown vs foreign IDs | Cross-tenant snapshot read/restore/prune, existence oracle, unauthorized restore/deletion | `wikiId` must equal `authority.wikiId`; `IdentityPort.authorizeAction` revalidation per operation with owner `key.repository` required for write/verify/prune/key paths; snapshot/restore bound to wiki/repository; mismatch/invisible wiki `wiki_not_found`; unknown and foreign snapshot/restore IDs both `snapshot_not_found` with identical outcome/log structure; local owner/insufficient restore authority refused before any key-capability issue/redeem (canonical refusal including `forbidden`); insufficient role propagates `forbidden`; no raw device/capability tokens or request bodies accepted | BKP-UT-04, BKP-UT-21, BKP-UT-22, BKP-UT-28, BKP-UT-37, BKP-UT-46, BKP-UT-48, BKP-UT-49, BKP-UT-56, BKP-UT-57 | `ATK-E2E-01` | BKP-IT-03, BKP-IT-14, BKP-IT-18, BKP-IT-26, BKP-IT-27, BKP-IT-32, BKP-IT-35, BKP-IT-36, BKP-IT-41, BKP-IT-43 — reviewed/covered |
+| Malformed, oversized, recursive input or concurrent fence conflict causing crash/exhaustion/corruption | `AV-10` | Malformed-input attacker sends missing/extra/wrong-type keys, invalid repository config/cursor/limit/scope/mode/selector, invalid IDs, deep/recursive/oversized local input, repeated requests; concurrent process races write/prune/restore with stale lease token; preconditions: reachable operation inputs or concurrent execution | Crash/uncaught throw, unintended mutation, unbounded work/queue, false byte-bound promise, dual-writer corruption/lost update | Validation order shape/bounds before dependency calls; exact `validation_error` with `field`; oversized local `payload_too_large` (`detail.origin: 'local'`); upstream total staging `payload_too_large` (`detail.origin: 'gnosis-sync'`); malformed/foreign cursor `cursor_invalid`; `request_timeout_seconds`/`log_detail_bytes_max`/`correlation_id_bytes_max`/page limits bounded; `D-22` pagination handles large docs with no per-page bound promise; durable distributed lease + monotonic fencing tokens across write/prune/restore -> `snapshot_conflict` exact field; unexpected error caught `internal_error`; one redacted log, no mutation/no throw | BKP-UT-09, BKP-UT-10, BKP-UT-13, BKP-UT-14, BKP-UT-15, BKP-UT-17, BKP-UT-18, BKP-UT-19, BKP-UT-20, BKP-UT-23, BKP-UT-24, BKP-UT-25, BKP-UT-26, BKP-UT-27, BKP-UT-28, BKP-UT-35, BKP-UT-36, BKP-UT-39, BKP-UT-43, BKP-UT-52 | `ATK-E2E-07` | BKP-IT-03, BKP-IT-09, BKP-IT-10, BKP-IT-11, BKP-IT-15, BKP-IT-16, BKP-IT-21, BKP-IT-22, BKP-IT-23, BKP-IT-24, BKP-IT-25, BKP-IT-26, BKP-IT-29, BKP-IT-31, BKP-IT-32, BKP-IT-33, BKP-IT-38 — reviewed/covered |
+| Export provenance/format/version mismatch, unknown-kind mishandling or snapshot splice/append | `AV-11` | Malicious/buggy upstream export returns inconsistent provenance/watermark/format/version/revisions/counts, wrong wiki provenance, missing/non-string kind, or unknown kinds; caller expects wrong provenance | Backup captures wrong/mismatched snapshot or refuses forward-compatible stream; provenance drift undetected | `ProvenanceManifestCodec.validateExportSnapshot`: require wiki match, `format: 'provident-graph/1'`, `formatVersion: 1`, watermark, per-item revisions/counts; provenance/format/version/kind failures -> `snapshot_integrity_failed` exact field; unknown string `kind` ignored/counted; manifest equals validated provenance; no Gnosis write/splice; `D-25` backup-only/no-index claim | BKP-UT-01, BKP-UT-12, BKP-UT-24, BKP-UT-25, BKP-UT-40, BKP-UT-44 | `ATK-E2E-06` | BKP-IT-01, BKP-IT-08, BKP-IT-23, BKP-IT-37 — reviewed/covered |
+| Deleted-wiki residual backup generations, shared chunks or rotation gap | `AV-07` | Deleted wiki remains in backup generations/chunks/shared repository; publication deletion sweep does not reach backup generations or rotation; preconditions: wiki soft-deleted at T0, shared repository | Residual recoverable copy/searchable derivative after deletion promise | Under accepted `D-17` (`retention_window_days = 30` configurable documented default): pre-window hard-delete/finalize/purge refuses `forbidden` (`subject: 'deletion.retention_window'`) with no mutation; at/after window publication deletion-sweep via `BackupRepositoryPort` enumerates all bound repositories, purges generations, physically prunes/repacks with shared-chunk preservation, verifies residue and rotates repository key generation through `D-28`; `backup` returns generation evidence only; `publication` owns durable cross-tenant tombstone and global sweep completion (`D-29`); no cross-tenant transaction atomicity claim; explicit prune with `wiki.delete` allowed under quarantine | BKP-UT-05, BKP-UT-30, BKP-UT-33, BKP-UT-38, BKP-UT-50, BKP-UT-51, BKP-UT-53, BKP-UT-54 | `ATK-E2E-03` | BKP-IT-04, BKP-IT-17, BKP-IT-20, BKP-IT-39, BKP-IT-40 — reviewed/covered |
+| Secret, key, keyMaterial, capability-ID, proof or token exfiltration through logs, errors or metadata | `AV-01` (cross-component control; backup is not canonical owner) | Attacker reads logs/errors/repository metadata or supplies sentinel secret/`secondFactor.proof`/key/capability/raw-path inputs; preconditions: log/metadata access or triggerable refusal/error path | Leakage of per-wiki keys, `keyMaterial`, scoped capability IDs/handles, escrow material, `secondFactor` proofs, operator session refs, tokens, raw host paths/DSNs, request/payload bodies | Client-side encryption by construction via `D-28` scoped `issueRepositoryKeyCapability`/`redeemRepositoryKeyCapability` (owner `key.repository` authority + `secondFactor` matching identity, in-process `surface: 'internal'`; never raw key logging/API envelopes); never log sensitive fields/raw bodies/stack traces; `RedactedLogger` allowlist and `log_detail_bytes_max` bound; `correlation_id_bytes_max`/`rate_limit_requests_per_minute` bounds; no plaintext key in metadata; refusal detail redacted; `EX-01` narrow for `client_no_escrow` loss/hazard only | BKP-UT-11, BKP-UT-29, BKP-UT-35, BKP-UT-43, BKP-UT-45, BKP-UT-57 | `ATK-E2E-08` | BKP-IT-07, BKP-IT-19, BKP-IT-29 — reviewed/covered (cross-component control) |
+| Gnosis wire/process misuse, import invocation or linked-engine assumption | `AV-15` | Caller/attacker attempts per-wiki restore/import, engine write, or assumes linked engine/import route; preconditions: restore-shaped request or process-seam inspection | Broken AGPL/process boundary, unauthorized engine state change, false restore promise, engine compromise | `backup` consumes only `GnosisExportPort.pullExportSnapshot`; no Gnosis write/import operation exposed; restore `scope` only `whole_store` (other -> `validation_error`, `field: 'scope'`); `fault.gnosis.import` never invoked (`D-16`, `EX-06`); no library link (`D-07`) | BKP-UT-01, BKP-UT-06, BKP-UT-34 | `ATK-E2E-08` | BKP-IT-01, BKP-IT-05, BKP-IT-28, BKP-IT-30 — reviewed/covered |
+| Key-material seam misuse or client-encrypted indexing/publication claim | `AV-01`, `AV-13` | Caller/service attempts raw key use, server-side decryption of client content beyond scoped operation, or Zodiac indexing/vector-store/publication claim for client-encrypted wiki; preconditions: client-encrypted wiki write/restore, accepted `D-25`/`D-28` | Key/keyMaterial/capability leakage, false decryption promise, unintended indexing/vector storage or publication eligibility | `D-28` per-wiki repository key hierarchy, `client_owned` vs `public_managed`, owner second factor for `client_escrow_wrapped`, scoped issue/redeem in-process, no raw key logging/API envelopes, stock restic oracle; `D-25` client-encrypted wikis backup-only, normal backup/restore works, client owns vector indexing, Zodiac does not index or vector-store privately/externally, no plaintext projection, publish/reference/citation/discovery/vector-egress paths refuse `encryption_lift_required` outside backup until identity `liftWikiEncryption` converts to `public`; missing capability `key_unavailable`, missing factor `escrow_factor_required`; `EX-01` narrow for `client_no_escrow` loss/hazard | BKP-UT-11, BKP-UT-29, BKP-UT-44, BKP-UT-45 | `ATK-E2E-01`, `ATK-E2E-08` | BKP-IT-07, BKP-IT-19, BKP-IT-37 — reviewed/covered |
+
+Additional local controls: physical prune/repack/shared-chunk residue
+(UT-50/51, IT-39), durable cross-process lease/fencing (UT-52, IT-38), durable
+restore/quarantine crash recovery and idempotent replay (UT-47, IT-34),
+missing-ACL restore with stale public rows (UT-48, IT-35), multi-wiki
+`affectedWikiIds` system-operator authority (UT-49, IT-36), retained-wiki
+residual repository content and D-29 evidence-only boundary (UT-54, IT-40),
+unknown vs foreign ID indistinguishability oracle (UT-46, IT-41),
+`RestoreQuarantineDirective` validated mapping/mismatch rejection (UT-55,
+IT-42), unauthorized restore zero key-capability issue/redeem (UT-56, IT-43),
+and owner `key.repository` authority + `secondFactor` mapping (UT-57, IT-43).
+
+## 3. Explicit control, negative and log assertions
+
+- **Happy-path/control assertion:** BKP-UT-01/02/03/04/05/06/07/08/11/57 and
+  BKP-IT-01/02/03/04/05/06/07/43 exercise successful write/verify/list/prune/
+  restore/reconcile with owner `key.repository` authority + `secondFactor`,
+  provenance, CDC, client-side encryption via `D-28` scoped capability,
+  physical repack/residue, durable atomic quarantine directive,
+  system/operator restore authority validated before key-capability
+  issuance/redeem, stock `restic` oracle and quarantine release. A test that
+  refuses everything fails these controls.
+- **Malformed/invalid negatives:** every malformed/invalid case in
+  `unit-tests.md` (BKP-UT-09, 10, 13–36, 37–57) and `integration-cases.md`
+  (BKP-IT-09 through BKP-IT-43) asserts the exact canonical refusal or additive
+  deferral, exact `field`/`subject`, and no state mutation/no uncaught throw.
+- **Error-log verification:** every invalid/failure assertion verifies exactly
+  one structured log record with `level`, `subsystem: 'backup'`, `event`,
+  `operation`, `refusal`, `correlationId`/`requestId`, `field`/`subject` as
+  specified and redacted `detail` bounded by `log_detail_bytes_max`; verifies
+  absence of secrets/tokens/keyMaterial/capability IDs/operator session refs/
+  `secondFactor`/proofs/wrapped material/raw paths/request bodies/payloads/
+  stack traces;
+  verifies no unhandled rejection. BKP-UT-35/43 and BKP-IT-29 are dedicated
+  redaction checks.
+- **Accepted exceptions (exact, narrow):**
+  - `EX-01` — No-escrow key loss is irrecoverable. Narrow surface: wikis
+    explicitly created at `client_no_escrow` (`D-02`). Narrow match rule: only
+    tests asserting warning/refusal state (`key_unavailable`) for that level
+    may cite this exception; it is not cited for escrow recovery or additive
+    deferral. Owner `identity-tenancy`/`service-api`; recheck trigger: any
+    proposal to add escrow/key recovery/key sharing for this level.
+  - `EX-02` — Remote unavailability degrades rather than errors for additive
+    paths. Narrow surface: additive backup scheduling (`D-15`); narrow match
+    rule: additive path returns recorded deferral (`deferred`/
+    `upstream_unavailable`), while direct client calls to an unavailable
+    service still return `upstream_unavailable`. Owner `backup`, `gnosis-sync`,
+    `service-api`; recheck trigger: any change to availability expectations or
+    backup guarantee wording. `EX-02` is **not** cited for key/escrow posture.
+  - `EX-06` — Whole-store restore is the only restore until Gnosis import
+    lands. Narrow surface: restore path (`D-16`); narrow match rule: restore
+    flows may assert whole-store restore and quarantine only; no per-wiki
+    import behavior may be assumed. Owner `backup`, `gnosis-sync`; recheck
+    trigger: Gnosis import proposal lands or import route is implemented.
+- **Accepted decision references:** `D-17` (30-day configurable retention
+  window, pre-window `forbidden` `subject: 'deletion.retention_window'`,
+  post-window purge/repack/rotation, publication sweep caller), `D-21` (one DB
+  per tenant on shared cluster; revisit trigger own region + own blast radius),
+  `D-22` (pagination handles large docs; `gnosis_export_page_bytes_max`
+  `not_applicable`; no per-doc cap; total staging bounds), `D-25` (client-
+  encrypted wikis backup-only; client owns vector indexing; identity-owned
+  lift; `encryption_lift_required` outside backup), `D-27` (system/operator
+  restore authority covering every affected wiki; durable quarantine directive
+  + public-gate closure before visibility; missing ACL private; no cross-tenant
+  transaction atomicity claim), `D-28` (per-wiki repository key hierarchy;
+  scoped issue/redeem; `client_owned`/`public_managed`; escrow second factor),
+  `D-29` (publication-owned durable cross-tenant tombstone and global
+  sweep-completion; backup returns generation evidence only). No open
+  decision markers remain for `backup`.

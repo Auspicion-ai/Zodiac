@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "project": "zodiac",
+  "corpusRoot": "strata",
+  "l1Dir": "strata/L1",
+  "l2Dir": "strata/L2",
+  "l3DirName": "L3",
+  "canonicalDir": "strata/canonical",
+  "generatedDir": "strata/canonical/generated",
+  "toolsDir": "strata/tools",
+  "generatedBlockBegin": "<!-- BEGIN GENERATED canonical-reference -->",
+  "generatedBlockEnd": "<!-- END GENERATED canonical-reference -->",
+  "sourceDocuments": [
+    "docs/design-notes-2026-12-22.md",
+    "docs/gnosis-required-contract.md",
+    "docs/specs/zodiac.md"
+  ],
+  "requiredL2Documents": [
+    "interface.md",
+    "detailed-plan.md",
+    "integration-cases.md"
+  ],
+  "requiredL3Documents": [
+    "design.md",
+    "unit-tests.md",
+    "attack-surface.md"
+  ]
+}

@@ -1,0 +1,354 @@
+{
+  "schemaVersion": 1,
+  "refusals": [
+    {
+      "name": "validation_error",
+      "phase": "P1",
+      "httpStatus": 400,
+      "summary": "Malformed, missing, extra, wrong-type or out-of-bounds input; no state mutation.",
+      "owners": [
+        "identity-tenancy",
+        "gnosis-sync",
+        "backup",
+        "catalog",
+        "publication",
+        "interlink",
+        "service-api",
+        "deployment-licence"
+      ]
+    },
+    {
+      "name": "unauthenticated",
+      "phase": "P1",
+      "httpStatus": 401,
+      "summary": "Missing, expired or invalid principal credential or device token.",
+      "owners": [
+        "identity-tenancy",
+        "service-api"
+      ]
+    },
+    {
+      "name": "forbidden",
+      "phase": "P1",
+      "httpStatus": 403,
+      "summary": "Authenticated principal lacks the required authority, role or scope for the action on a visible resource.",
+      "owners": [
+        "identity-tenancy",
+        "backup",
+        "catalog",
+        "publication",
+        "interlink",
+        "service-api",
+        "deployment-licence"
+      ]
+    },
+    {
+      "name": "licence_boundary_violation",
+      "phase": "P1",
+      "httpStatus": 409,
+      "summary": "Deployment licence/process-seam check failed: non-open dependency, missing source offer/notice, or linked engine import instead of separate process.",
+      "owners": [
+        "deployment-licence",
+        "service-api"
+      ]
+    },
+    {
+      "name": "wiki_not_found",
+      "phase": "P1",
+      "httpStatus": 404,
+      "summary": "Wiki does not exist or is not visible to the caller; used instead of disclosing existence of another tenant's or private wiki.",
+      "owners": [
+        "identity-tenancy",
+        "gnosis-sync",
+        "backup",
+        "catalog",
+        "publication",
+        "interlink",
+        "service-api"
+      ]
+    },
+    {
+      "name": "route_not_found",
+      "phase": "P1",
+      "httpStatus": 404,
+      "summary": "External API route/operation is not registered; no state mutation.",
+      "owners": [
+        "service-api"
+      ]
+    },
+    {
+      "name": "method_not_allowed",
+      "phase": "P1",
+      "httpStatus": 405,
+      "summary": "HTTP method is not allowed for the registered route; no state mutation.",
+      "owners": [
+        "service-api"
+      ]
+    },
+    {
+      "name": "snapshot_not_found",
+      "phase": "P1",
+      "httpStatus": 404,
+      "summary": "Snapshot or restore id is unknown or not resolvable under the caller authority; nonexistent and foreign ids must be indistinguishable.",
+      "owners": [
+        "backup",
+        "service-api"
+      ]
+    },
+    {
+      "name": "snapshot_integrity_failed",
+      "phase": "P1",
+      "httpStatus": 409,
+      "summary": "Backup repository chunk, snapshot integrity, provenance or format-version check failed; restore is refused without activating data.",
+      "owners": [
+        "backup",
+        "service-api"
+      ]
+    },
+    {
+      "name": "snapshot_conflict",
+      "phase": "P1",
+      "httpStatus": 409,
+      "summary": "Concurrent repository write/restore/prune base mismatch or fencing conflict; no snapshot or state committed.",
+      "owners": [
+        "backup",
+        "service-api"
+      ]
+    },
+    {
+      "name": "not_published",
+      "phase": "P1",
+      "httpStatus": 403,
+      "summary": "Operation requires a published wiki; private wikis cannot be referenced, indexed publicly, discovered or cited.",
+      "owners": [
+        "publication",
+        "catalog",
+        "interlink",
+        "service-api"
+      ]
+    },
+    {
+      "name": "encryption_lift_required",
+      "phase": "P1",
+      "httpStatus": 409,
+      "summary": "Operation requires client encryption to be lifted; client-encrypted wikis are backup-only, not indexed, referenced, cited or published until encryption is lifted.",
+      "owners": [
+        "identity-tenancy",
+        "catalog",
+        "publication",
+        "interlink",
+        "service-api"
+      ]
+    },
+    {
+      "name": "publication_irreversible",
+      "phase": "P1",
+      "httpStatus": 409,
+      "summary": "Attempt to move a published wiki back to private; publication is one-way and deletion is the only exit.",
+      "owners": [
+        "publication",
+        "service-api"
+      ]
+    },
+    {
+      "name": "capability_invalid",
+      "phase": "P1",
+      "httpStatus": 401,
+      "summary": "Unknown, malformed, expired or tampered capability link token.",
+      "owners": [
+        "identity-tenancy",
+        "interlink",
+        "service-api"
+      ]
+    },
+    {
+      "name": "capability_revoked",
+      "phase": "P1",
+      "httpStatus": 403,
+      "summary": "Capability link token is valid but its server-side grant row is revoked or expired.",
+      "owners": [
+        "identity-tenancy",
+        "interlink",
+        "service-api"
+      ]
+    },
+    {
+      "name": "key_unavailable",
+      "phase": "P1",
+      "httpStatus": 403,
+      "summary": "Required per-wiki data key cannot be unwrapped or no escrow exists; e.g. client_no_escrow after passphrase loss.",
+      "owners": [
+        "identity-tenancy",
+        "backup",
+        "catalog",
+        "service-api"
+      ]
+    },
+    {
+      "name": "escrow_factor_required",
+      "phase": "P1",
+      "httpStatus": 403,
+      "summary": "Escrow-wrapped key recovery requires the owner's second factor, which is missing or invalid.",
+      "owners": [
+        "identity-tenancy",
+        "service-api"
+      ]
+    },
+    {
+      "name": "quarantined",
+      "phase": "P1",
+      "httpStatus": 409,
+      "summary": "Affected wiki catalog rows are quarantined after a restore until reconciliation completes.",
+      "owners": [
+        "backup",
+        "catalog",
+        "service-api"
+      ]
+    },
+    {
+      "name": "resync_required",
+      "phase": "P1",
+      "httpStatus": 409,
+      "summary": "Change-feed cursor is below the retention floor; caller must resync from a full export, never append across a gap.",
+      "owners": [
+        "gnosis-sync",
+        "catalog",
+        "interlink",
+        "service-api",
+        "publication"
+      ]
+    },
+    {
+      "name": "cursor_invalid",
+      "phase": "P1",
+      "httpStatus": 400,
+      "summary": "Opaque pagination cursor is malformed or does not belong to the requested resource; never silently restart a backup.",
+      "owners": [
+        "gnosis-sync",
+        "catalog",
+        "backup",
+        "service-api",
+        "publication",
+        "interlink"
+      ]
+    },
+    {
+      "name": "upstream_unavailable",
+      "phase": "P1",
+      "httpStatus": 503,
+      "summary": "A required upstream (Gnosis export/changes/import, backup repository or catalog) is unavailable; backup defers, never errors.",
+      "owners": [
+        "gnosis-sync",
+        "backup",
+        "catalog",
+        "publication",
+        "interlink",
+        "service-api"
+      ]
+    },
+    {
+      "name": "rate_limited",
+      "phase": "P1",
+      "httpStatus": 429,
+      "summary": "Caller exceeded a configured rate limit; no state mutation.",
+      "owners": [
+        "service-api",
+        "identity-tenancy",
+        "publication",
+        "gnosis-sync",
+        "backup",
+        "catalog",
+        "interlink",
+        "deployment-licence"
+      ]
+    },
+    {
+      "name": "payload_too_large",
+      "phase": "P1",
+      "httpStatus": 413,
+      "summary": "Request or record body exceeds the canonical byte bound; refused before mutation.",
+      "owners": [
+        "service-api",
+        "gnosis-sync",
+        "publication",
+        "catalog",
+        "backup",
+        "identity-tenancy",
+        "interlink",
+        "deployment-licence"
+      ]
+    },
+    {
+      "name": "settings_ownership_conflict",
+      "phase": "P1",
+      "httpStatus": 409,
+      "summary": "A different schemaId is written under a live per-wiki settings key; ownership transfers only by retire then declare, never overwrite.",
+      "owners": [
+        "gnosis-sync",
+        "service-api"
+      ]
+    },
+    {
+      "name": "mcp_not_available",
+      "phase": "P1",
+      "httpStatus": 403,
+      "summary": "Requested security-configuration or carve-out feature has no MCP form; D4 carve-out, not a defect.",
+      "owners": [
+        "service-api",
+        "identity-tenancy"
+      ]
+    },
+    {
+      "name": "internal_error",
+      "phase": "P1",
+      "httpStatus": 500,
+      "summary": "Unexpected internal failure; redacted client response, structured host log with correlation id, no uncaught throw.",
+      "owners": [
+        "identity-tenancy",
+        "gnosis-sync",
+        "backup",
+        "catalog",
+        "publication",
+        "interlink",
+        "service-api",
+        "deployment-licence"
+      ]
+    },
+    {
+      "name": "TraceUnavailable",
+      "phase": "P3",
+      "httpStatus": 500,
+      "summary": "P3 deferred: graph/hybrid query result produced without a retrieval trace.",
+      "owners": [
+        "service-api"
+      ]
+    },
+    {
+      "name": "HopLimitExceeded",
+      "phase": "P3",
+      "httpStatus": 400,
+      "summary": "P3 deferred: transitive traversal exceeded maxHops.",
+      "owners": [
+        "service-api"
+      ]
+    },
+    {
+      "name": "CycleDetected",
+      "phase": "P3",
+      "httpStatus": 400,
+      "summary": "P3 deferred: transitive traversal encountered a cycle.",
+      "owners": [
+        "service-api"
+      ]
+    },
+    {
+      "name": "EnrichmentBudgetExceeded",
+      "phase": "P3",
+      "httpStatus": 409,
+      "summary": "P3 deferred: ingestion-time enrichment exceeded its D2 cost budget.",
+      "owners": [
+        "service-api"
+      ]
+    }
+  ]
+}

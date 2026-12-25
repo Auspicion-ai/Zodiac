@@ -1,0 +1,22 @@
+{
+  "name": "zodiac",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "test": "node --test tests/shared/index.js tests/identity-tenancy/index.js tests/gnosis-sync/index.js tests/backup/index.js tests/catalog/index.js tests/publication/index.js tests/deployment-licence/index.js tests/interlink/index.js tests/service-api/index.js",
+    "typecheck": "tsc --noEmit",
+    "lint:design": "node strata/tools/docs-lint.mjs",
+    "generate:design": "node strata/tools/docs-generate.mjs",
+    "test:postgres": "node --test tests/publication/index.js"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
+    "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}

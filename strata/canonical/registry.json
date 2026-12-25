@@ -1,0 +1,408 @@
+{
+  "schemaVersion": 1,
+  "components": [
+    {
+      "name": "identity-tenancy",
+      "prefix": "IDT",
+      "wave": 0,
+      "dependencies": [],
+      "provides": [
+        "IdentityPort",
+        "KeyCustodyPort"
+      ],
+      "consumes": [],
+      "summary": "Wiki-as-tenancy, local accounts and per-device tokens, OIDC relying party, capability grants backed by server-side rows, per-wiki data keys and escrow boundary, tenant provisioning contract."
+    },
+    {
+      "name": "gnosis-sync",
+      "prefix": "SYN",
+      "wave": 1,
+      "dependencies": [
+        "identity-tenancy"
+      ],
+      "provides": [
+        "GnosisExportPort"
+      ],
+      "consumes": [
+        "IdentityPort"
+      ],
+      "summary": "Consume per-wiki export pages with watermark discipline, the /changes cursor feed with resync_required, and settings records; tolerate unknown item kinds; produce provenance-bearing snapshot artifacts/streams."
+    },
+    {
+      "name": "backup",
+      "prefix": "BKP",
+      "wave": 2,
+      "dependencies": [
+        "identity-tenancy",
+        "gnosis-sync"
+      ],
+      "provides": [
+        "BackupRepositoryPort"
+      ],
+      "consumes": [
+        "IdentityPort",
+        "KeyCustodyPort",
+        "GnosisExportPort"
+      ],
+      "summary": "rustic_core restic-format repository, client-side encryption, content-defined chunking, provenance-bearing snapshots, retention/deletion including backup generations, restore/quarantine and the import dependency boundary."
+    },
+    {
+      "name": "catalog",
+      "prefix": "CAT",
+      "wave": 2,
+      "dependencies": [
+        "identity-tenancy",
+        "gnosis-sync"
+      ],
+      "provides": [
+        "CatalogPort"
+      ],
+      "consumes": [
+        "IdentityPort",
+        "KeyCustodyPort",
+        "GnosisExportPort"
+      ],
+      "summary": "Postgres + pgvector catalog with forced-RLS private tier and public_catalog tier, external exclusion of private wikis and client-encrypted backup-only wikis, derived-index rebuild, watermark tracking and restore quarantine. Private wikis are not externally indexed; client-encrypted wikis are not indexed."
+    },
+    {
+      "name": "publication",
+      "prefix": "PUB",
+      "wave": 4,
+      "dependencies": [
+        "identity-tenancy",
+        "catalog",
+        "gnosis-sync",
+        "backup"
+      ],
+      "provides": [
+        "PublicationPort",
+        "DiscoveryPort"
+      ],
+      "consumes": [
+        "IdentityPort",
+        "KeyCustodyPort",
+        "CatalogPort",
+        "GnosisExportPort",
+        "BackupRepositoryPort"
+      ],
+      "summary": "One-way publication state machine, searchability/discoverability/citability gate, per-published-wiki change-event feed, deletion sweep, Solomon discovery advertisement gated by publication. Real-time DB outbox event stream; batched notifications."
+    },
+    {
+      "name": "interlink",
+      "prefix": "ILK",
+      "wave": 5,
+      "dependencies": [
+        "identity-tenancy",
+        "publication",
+        "catalog"
+      ],
+      "provides": [
+        "InterlinkPort",
+        "CrossInstanceTransportPort"
+      ],
+      "consumes": [
+        "IdentityPort",
+        "PublicationPort",
+        "CatalogPort"
+      ],
+      "summary": "References only between published wikis; live links with change-event triggers, local-to-remote copy and live-pull; remote-to-local unsupported; capability link grants; existence/liveness leak disclosures."
+    },
+    {
+      "name": "deployment-licence",
+      "prefix": "DEP",
+      "wave": 5,
+      "dependencies": [
+        "identity-tenancy",
+        "backup",
+        "catalog",
+        "publication"
+      ],
+      "provides": [],
+      "consumes": [
+        "IdentityPort",
+        "KeyCustodyPort"
+      ],
+      "summary": "Self-instantiable deployment parity, per-tenant database provisioning and region posture, key/escrow operations, AGPL source offer and deterministic dependency-licence census/lint, observability/log redaction baseline."
+    },
+    {
+      "name": "service-api",
+      "prefix": "API",
+      "wave": 6,
+      "dependencies": [
+        "identity-tenancy",
+        "gnosis-sync",
+        "backup",
+        "catalog",
+        "publication",
+        "interlink",
+        "deployment-licence"
+      ],
+      "provides": [
+        "ServiceSurfacePort"
+      ],
+      "consumes": [
+        "IdentityPort",
+        "KeyCustodyPort",
+        "GnosisExportPort",
+        "BackupRepositoryPort",
+        "CatalogPort",
+        "PublicationPort",
+        "DiscoveryPort",
+        "InterlinkPort"
+      ],
+      "summary": "External HTTP JSON API and any ruled MCP surface; authentication/refusal/log envelope; D4 parity and security-configuration carve-out; composition root for the service."
+    }
+  ],
+  "attackVectors": [
+    {
+      "id": "AV-01",
+      "title": "Secret, key or token exfiltration through logs, errors or storage",
+      "owners": [
+        "identity-tenancy",
+        "deployment-licence",
+        "service-api"
+      ]
+    },
+    {
+      "id": "AV-02",
+      "title": "Cross-tenant data access or tenant-database confusion",
+      "owners": [
+        "identity-tenancy",
+        "backup",
+        "catalog",
+        "service-api"
+      ]
+    },
+    {
+      "id": "AV-03",
+      "title": "Private-wiki existence or content oracle",
+      "owners": [
+        "publication",
+        "catalog",
+        "interlink",
+        "service-api"
+      ]
+    },
+    {
+      "id": "AV-04",
+      "title": "Aggregate count or search side-channel over private and public tiers",
+      "owners": [
+        "catalog",
+        "publication",
+        "service-api"
+      ]
+    },
+    {
+      "id": "AV-05",
+      "title": "Capability-link replay, forgery or revocation bypass",
+      "owners": [
+        "identity-tenancy",
+        "interlink",
+        "service-api"
+      ]
+    },
+    {
+      "id": "AV-06",
+      "title": "Unauthorized, accidental or repeated publication",
+      "owners": [
+        "publication",
+        "service-api"
+      ]
+    },
+    {
+      "id": "AV-07",
+      "title": "Public-to-private bypass or residual searchability after deletion",
+      "owners": [
+        "publication",
+        "catalog",
+        "backup",
+        "service-api",
+        "identity-tenancy"
+      ]
+    },
+    {
+      "id": "AV-08",
+      "title": "Solomon discovery bypass of the publication flag",
+      "owners": [
+        "publication",
+        "deployment-licence"
+      ]
+    },
+    {
+      "id": "AV-09",
+      "title": "Live-link existence and liveness leak",
+      "owners": [
+        "interlink",
+        "publication"
+      ]
+    },
+    {
+      "id": "AV-10",
+      "title": "Malformed, oversized or recursive input causes crash, mutation or resource exhaustion",
+      "owners": [
+        "service-api",
+        "gnosis-sync",
+        "catalog",
+        "backup",
+        "identity-tenancy"
+      ]
+    },
+    {
+      "id": "AV-11",
+      "title": "Watermark drift, page splice or malformed cursor corrupts backup or catalog",
+      "owners": [
+        "gnosis-sync",
+        "backup",
+        "catalog"
+      ]
+    },
+    {
+      "id": "AV-12",
+      "title": "Restore quarantine bypass or missing ACL defaulting public",
+      "owners": [
+        "backup",
+        "catalog",
+        "identity-tenancy"
+      ]
+    },
+    {
+      "id": "AV-13",
+      "title": "Backup repository tampering, provenance spoof or restore of wrong snapshot",
+      "owners": [
+        "backup",
+        "deployment-licence"
+      ]
+    },
+    {
+      "id": "AV-14",
+      "title": "Licence-boundary or process-seam violation (linked engine, non-open dependency)",
+      "owners": [
+        "deployment-licence"
+      ]
+    },
+    {
+      "id": "AV-15",
+      "title": "Gnosis wire-contract misuse or engine-process compromise",
+      "owners": [
+        "gnosis-sync",
+        "backup"
+      ]
+    },
+    {
+      "id": "AV-16",
+      "title": "Device-token theft, replay or account/device-enrollment abuse",
+      "owners": [
+        "identity-tenancy",
+        "service-api"
+      ]
+    },
+    {
+      "id": "AV-17",
+      "title": "MCP security-carve-out bypass or D4 parity violation",
+      "owners": [
+        "service-api",
+        "identity-tenancy"
+      ]
+    },
+    {
+      "id": "AV-18",
+      "title": "Event-feed cadence or liveness timing side-channel",
+      "owners": [
+        "publication",
+        "interlink",
+        "service-api"
+      ]
+    }
+  ],
+  "e2eBatteries": [
+    {
+      "id": "ATK-E2E-01",
+      "title": "Tenant isolation and authentication matrix",
+      "vectors": [
+        "AV-01",
+        "AV-02",
+        "AV-16"
+      ]
+    },
+    {
+      "id": "ATK-E2E-02",
+      "title": "Visibility, catalog tier and count-floor leak probe",
+      "vectors": [
+        "AV-03",
+        "AV-04"
+      ]
+    },
+    {
+      "id": "ATK-E2E-03",
+      "title": "Publication irreversibility and deletion sweep",
+      "vectors": [
+        "AV-06",
+        "AV-07"
+      ]
+    },
+    {
+      "id": "ATK-E2E-04",
+      "title": "Discovery gating and withdrawal through Solomon",
+      "vectors": [
+        "AV-08"
+      ]
+    },
+    {
+      "id": "ATK-E2E-05",
+      "title": "Capability revocation and live-link leak assessment",
+      "vectors": [
+        "AV-05",
+        "AV-09"
+      ]
+    },
+    {
+      "id": "ATK-E2E-06",
+      "title": "Backup integrity, provenance and restore quarantine",
+      "vectors": [
+        "AV-11",
+        "AV-12",
+        "AV-13"
+      ]
+    },
+    {
+      "id": "ATK-E2E-07",
+      "title": "Malformed and oversized input refusal, logging and no-mutation",
+      "vectors": [
+        "AV-10"
+      ]
+    },
+    {
+      "id": "ATK-E2E-08",
+      "title": "Secret redaction, licence boundary and process-seam audit",
+      "vectors": [
+        "AV-01",
+        "AV-14",
+        "AV-15"
+      ]
+    },
+    {
+      "id": "ATK-E2E-09",
+      "title": "MCP parity and security carve-out",
+      "vectors": [
+        "AV-17"
+      ]
+    },
+    {
+      "id": "ATK-E2E-10",
+      "title": "Event cadence and liveness timing observation",
+      "vectors": [
+        "AV-18"
+      ]
+    }
+  ],
+  "retiredTokens": [
+    {
+      "token": "commitment mode",
+      "reason": "Retired by ruling 4 (no citation of private facts; public fact sheets)."
+    },
+    {
+      "token": "commitment_mode",
+      "reason": "Retired by ruling 4."
+    }
+  ]
+}

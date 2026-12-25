@@ -1,0 +1,14 @@
+import './happy-path.test.ts';
+import './brake-gates.test.ts';
+import './feed.test.ts';
+import './public-feed.test.ts';
+import './deletion.test.ts';
+import './restore.test.ts';
+import './races.test.ts';
+import './validation-security.test.ts';
+import './composition-store.test.ts';
+import './review-fixes.test.ts';
+import './http-solomon-client.test.ts';
+import './store-review-fixes.test.ts';
+import './notification-bounds.test.ts';
+import './postgres-store.test.ts';

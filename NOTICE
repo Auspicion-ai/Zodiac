@@ -1,0 +1,8 @@
+Zodiac
+Copyright 2026 Zodiac contributors
+
+This product is licensed under the GNU Affero General Public License,
+version 3 only (AGPL-3.0-only). See LICENSE for the full licence text.
+
+Zodiac runs the Gnosis engine as a separate unmodified process and
+communicates only over the published wire contract.

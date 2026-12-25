@@ -1,0 +1,9 @@
+export const SESSION_TTL_MS = 31 * 24 * 60 * 60 * 1000;
+export const AUTHORITY_TTL_MS = 31 * 24 * 60 * 60 * 1000;
+export const OIDC_AUTH_TTL_MS = 10 * 60 * 1000;
+export const RESTORE_AUTHORITY_TTL_MS = 60 * 60 * 1000;
+export const REPOSITORY_CAPABILITY_TTL_MS = 60 * 60 * 1000;
+
+
+export const SECOND_FACTOR_PROOF_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+export const SECOND_FACTOR_PROOF_CACHE_MAX_PER_ACCOUNT = 128;
